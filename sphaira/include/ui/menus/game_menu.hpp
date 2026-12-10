@@ -7,6 +7,7 @@
 #include "yati/nx/keys.hpp"
 
 #include "title_info.hpp"
+#include "dumper.hpp"
 #include "fs.hpp"
 #include "option.hpp"
 #include <memory>
@@ -255,7 +256,12 @@ Result BuildNspEntry(const Entry& e, std::string_view export_name, const Content
 Result BuildNspEntries(Entry& e, const title::MetaEntries& meta_entries, std::vector<NspEntry>& out, bool to_nsz = false);
 Result BuildNspEntries(Entry& e, u32 flags, std::vector<NspEntry>& out, bool to_nsz = false);
 
-// dumps the array of nsp entries.
-void DumpNsp(const std::vector<NspEntry>& entries, bool to_nsz);
+// builds the nsp entries of every target, the same way the export menu does.
+// returns the first real failure, or Result_GameNoNspEntriesBuilt if nothing at all was built.
+// entries that were built are kept in out even on failure.
+Result BuildNspEntriesForTargets(std::vector<Entry>& targets, u32 flags, bool to_nsz, std::vector<NspEntry>& out);
+
+// dumps the array of nsp entries. asks for the location unless one is given.
+void DumpNsp(const std::vector<NspEntry>& entries, bool to_nsz, const dump::DumpLocation* location = nullptr, const dump::OnExit& on_exit = nullptr);
 
 } // namespace sphaira::ui::menu::game

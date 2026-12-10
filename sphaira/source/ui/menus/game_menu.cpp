@@ -1760,22 +1760,10 @@ void Menu::ExportOptions(bool to_nsz) {
 void Menu::DumpGames(u32 flags, bool to_nsz) {
     auto targets = GetSelectedEntries();
 
-    // errors must not be ignored, otherwise nothing is exported and it looks like it succeeded.
-    // a game with nothing of the requested type (such as no dlc) is not an error by itself,
-    // as long as something else was found to export.
-    Result first_failure{};
     std::vector<NspEntry> nsp_entries;
-    for (auto& e : targets) {
-        const auto rc = BuildNspEntries(e, flags, nsp_entries, to_nsz);
-        if (R_FAILED(rc) && rc != Result_GameNoNspEntriesBuilt && R_SUCCEEDED(first_failure)) {
-            first_failure = rc;
-        }
-    }
-
-    if (R_FAILED(first_failure)) {
-        App::PushErrorBox(first_failure, "Export failed!"_i18n);
-    } else if (nsp_entries.empty()) {
-        App::PushErrorBox(Result_GameNoNspEntriesBuilt, "Export failed!"_i18n);
+    const auto rc = BuildNspEntriesForTargets(targets, flags, to_nsz, nsp_entries);
+    if (R_FAILED(rc)) {
+        App::PushErrorBox(rc, "Export failed!"_i18n);
     }
 
     if (nsp_entries.empty()) {
@@ -2078,7 +2066,24 @@ Result BuildNspEntries(Entry& e, u32 flags, std::vector<NspEntry>& out, bool to_
     return BuildNspEntries(e, meta_entries, out, to_nsz);
 }
 
-void DumpNsp(const std::vector<NspEntry>& entries, bool to_nsz) {
+Result BuildNspEntriesForTargets(std::vector<Entry>& targets, u32 flags, bool to_nsz, std::vector<NspEntry>& out) {
+    // errors must not be ignored, otherwise nothing is exported and it looks like it succeeded.
+    // a game with nothing of the requested type (such as no dlc) is not an error by itself,
+    // as long as something else was found to export.
+    Result first_failure{};
+    for (auto& e : targets) {
+        const auto rc = BuildNspEntries(e, flags, out, to_nsz);
+        if (R_FAILED(rc) && rc != Result_GameNoNspEntriesBuilt && R_SUCCEEDED(first_failure)) {
+            first_failure = rc;
+        }
+    }
+
+    R_TRY(first_failure);
+    R_UNLESS(!out.empty(), Result_GameNoNspEntriesBuilt);
+    R_SUCCEED();
+}
+
+void DumpNsp(const std::vector<NspEntry>& entries, bool to_nsz, const dump::DumpLocation* location, const dump::OnExit& on_exit) {
     std::vector<fs::FsPath> paths;
     for (auto& e : entries) {
         if (to_nsz) {
@@ -2096,12 +2101,20 @@ void DumpNsp(const std::vector<NspEntry>& entries, bool to_nsz) {
         keys::Keys keys;
         keys::parse_keys(keys, true);
 
-        dump::Dump(source, paths, [keys](ProgressBox* pbox, dump::BaseSource* source, dump::WriteSource* writer, const fs::FsPath& path) {
+        const dump::CustomTransfer transfer = [keys](ProgressBox* pbox, dump::BaseSource* source, dump::WriteSource* writer, const fs::FsPath& path) {
             return NszExport(pbox, keys, source, writer, path);
-        });
+        };
+
+        if (location) {
+            dump::Dump(source, *location, paths, on_exit, transfer);
+        } else {
+            dump::Dump(source, paths, transfer, on_exit);
+        }
 #endif // ENABLE_NSZ
+    } else if (location) {
+        dump::Dump(source, *location, paths, on_exit);
     } else {
-        dump::Dump(source, paths);
+        dump::Dump(source, paths, on_exit);
     }
 }
 
