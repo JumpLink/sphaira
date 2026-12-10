@@ -15,6 +15,7 @@ option(ENABLE_NTFS "enables NTFS hdd mounting, requires switch-ntfs-3g" ON)
 option(ENABLE_EXT4 "enables EXT2/3/4 hdd mounting, requires switch-lwext4" OFF)
 option(ENABLE_LIBUSBDVD "enables cd/dvd/iso/cue mounting" ON)
 option(ENABLE_FTPSRV "enables MTP server support" ON)
+option(ENABLE_BENCH "enables the remote bench command channel (fork only)" OFF)
 option(ENABLE_LIBHAZE "enables MTP server support" ON)
 option(ENABLE_OWNFOIL "enables the Ownfoil browser and installer" ON)
 
@@ -475,6 +476,11 @@ if (ENABLE_FTPSRV)
         source/ftpsrv_helper.cpp
         source/ui/menus/ftp_menu.cpp
     )
+endif()
+
+if (ENABLE_BENCH)
+    target_compile_definitions(sphaira PRIVATE ENABLE_BENCH)
+    target_sources(sphaira PRIVATE source/bench.cpp)
 endif()
 
 if (ENABLE_LIBHAZE)

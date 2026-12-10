@@ -22,6 +22,14 @@
             }
         },
         {
+            "name": "Bench",
+            "displayName": "Bench",
+            "inherits":["Release"],
+            "cacheVariables": {
+                "ENABLE_BENCH": true
+            }
+        },
+        {
             "name": "Lite",
             "displayName": "Lite",
             "inherits":["core"],
@@ -87,6 +95,11 @@
         {
             "name": "Release",
             "configurePreset": "Release",
+            "jobs": 16
+        },
+        {
+            "name": "Bench",
+            "configurePreset": "Bench",
             "jobs": 16
         },
         {

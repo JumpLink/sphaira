@@ -22,6 +22,9 @@
 #include "i18n.hpp"
 #include "ftpsrv_helper.hpp"
 #include "haze_helper.hpp"
+#ifdef ENABLE_BENCH
+#include "bench.hpp"
+#endif
 #include "web.hpp"
 #include "swkbd.hpp"
 #include "usbdvd.hpp"
@@ -2122,6 +2125,10 @@ App::App(const char* argv0) {
             nxlinkInitialize(nxlink_callback);
         }
 
+#ifdef ENABLE_BENCH
+        bench::Init();
+#endif // ENABLE_BENCH
+
 #ifdef ENABLE_LIBUSBHSFS
         if (App::GetHddEnable()) {
             SCOPED_TIMESTAMP("hdd init");
@@ -3203,6 +3210,9 @@ App::~App() {
 #ifdef ENABLE_FTPSRV
             ftpsrv::ExitSignal();
 #endif // ENABLE_FTPSRV
+#ifdef ENABLE_BENCH
+            bench::ExitSignal();
+#endif // ENABLE_BENCH
             nxlinkSignalExit();
             audio::ExitSignal();
             curl::ExitSignal();
@@ -3273,6 +3283,10 @@ App::~App() {
                 ftpsrv::Exit();
             }
 #endif // ENABLE_FTPSRV
+
+#ifdef ENABLE_BENCH
+            bench::Exit();
+#endif // ENABLE_BENCH
 
             {
                 SCOPED_TIMESTAMP("nxlink exit");

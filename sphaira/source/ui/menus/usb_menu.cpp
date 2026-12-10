@@ -10,6 +10,10 @@
 
 #include <cstring>
 
+#ifdef ENABLE_BENCH
+#include "bench.hpp"
+#endif
+
 namespace sphaira::ui::menu::usb {
 namespace {
 
@@ -71,6 +75,10 @@ Menu::~Menu() {
         App::Notify("Re-enabled MTP"_i18n);
         App::SetMtpEnable(true);
     }
+
+#ifdef ENABLE_BENCH
+    bench::OnInstallScreenClosed();
+#endif // ENABLE_BENCH
 }
 
 void Menu::Update(Controller* controller, TouchInfo* touch) {
