@@ -1,0 +1,20 @@
+# Build image for sphaira, mirroring .github/workflows/build_presets.yml with pinned
+# libnx and newlib commits, so a local build matches CI without touching the host.
+FROM docker.io/devkitpro/devkita64:latest
+
+ARG LIBNX_COMMIT=846b36ed45ee65afaafc683edc77cb115b58c689
+ARG NEWLIB_COMMIT=8e4d4166b043622b1fe463dbdb8255a05f0d56b2
+
+RUN apt-get update && apt-get upgrade -y texinfo \
+    && rm -rf /var/lib/apt/lists/*
+RUN git config --system --add safe.directory '*'
+
+WORKDIR /deps
+RUN git clone https://github.com/R-YaTian/newlib.git -b iosupport newlib \
+    && git -C newlib checkout "$NEWLIB_COMMIT" \
+    && cd newlib && bash ./build-libgloss-local.sh
+RUN git clone --recurse-submodules https://github.com/switchbrew/libnx.git libnx \
+    && git -C libnx checkout "$LIBNX_COMMIT" && git -C libnx submodule update --init --recursive \
+    && make -C libnx install -j"$(nproc)"
+
+WORKDIR /src
